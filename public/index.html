@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{BOT_NAME}} - pairing portal</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body { background: #050814; background-image: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #050814 70%); color: #e5e7eb; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+    .panel { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); border-radius: 20px; padding: 32px 24px; width: 100%; max-width: 420px; box-shadow: 0 4px 30px rgba(0,0,0,0.5); }
+    h1 { font-size: 24px; background: linear-gradient(90deg,#38bdf8,#818cf8); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 6px; }
+    .sub { font-size: 13px; color: #94a3b8; margin-bottom: 20px; }
+    .status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #cbd5e1; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 10px 12px; margin-bottom: 20px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; flex: none; }
+    .dot.open { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .dot.pairing, .dot.connecting, .dot.reconnecting { background: #f59e0b; }
+    .dot.error, .dot.logged_out { background: #ef4444; }
+    label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 6px; }
+    input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.35); color: #38bdf8; font-size: 16px; letter-spacing: 1px; margin-bottom: 14px; outline: none; }
+    input:focus { border-color: #38bdf8; }
+    button { width: 100%; padding: 14px; border-radius: 12px; border: none; background: linear-gradient(90deg,#38bdf8,#818cf8); color: #06121f; font-size: 14px; font-weight: 700; letter-spacing: .4px; cursor: pointer; margin-bottom: 10px; }
+    button:disabled { opacity: .6; cursor: default; }
+    button.ghost { background: transparent; border: 1px solid rgba(244,63,94,.4); color: #fb7185; font-weight: 600; }
+    .code { display: none; text-align: center; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 30px; font-weight: 800; color: #38bdf8; letter-spacing: 6px; margin: 18px 0 6px; }
+    .hint { font-size: 12px; line-height: 1.5; color: #94a3b8; margin-top: 10px; }
+    .msg { font-size: 13px; min-height: 18px; margin-top: 12px; color: #fbbf24; word-break: break-word; }
+    .msg.err { color: #fb7185; }
+    .msg.ok { color: #34d399; }
+    footer { margin-top: 18px; font-size: 11px; color: #64748b; text-align: center; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <h1>{{BOT_NAME}}</h1>
+    <p class="sub">Link your own WhatsApp to this bot. Only the owner number can pair.</p>
+
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="statusText">checking...</span>
+    </div>
+
+    <label for="phone">Your WhatsApp number, international format (digits only)</label>
+    <input id="phone" type="tel" inputmode="numeric" autocomplete="off" placeholder="201234567890" />
+
+    <button id="pairBtn" type="button">GENERATE PAIRING CODE</button>
+    <button id="resetBtn" class="ghost" type="button">DISCONNECT / DELETE SESSION</button>
+
+    <div class="code" id="codeBox"></div>
+    <p class="hint" id="codeHint"></p>
+    <p class="msg" id="msg"></p>
+
+    <footer>
+      Owner: {{OWNER}}<br />
+      This page is served by the bot on your own machine. Keep it off the public internet.<br />
+      <a href="#" id="logout" style="color:#64748b">Sign out</a>
+    </footer>
+  </main>
+
+  <script nonce="{{NONCE}}">
+    const CSRF = '{{CSRF}}';
+    const msg = document.getElementById('msg');
+    const dot = document.getElementById('dot');
+    const statusText = document.getElementById('statusText');
+
+    function say(text, kind) {
+      msg.textContent = text || '';
+      msg.className = 'msg' + (kind ? ' ' + kind : '');
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch('/api/status', { headers: { Accept: 'application/json' } });
+        if (!res.ok) throw new Error('status ' + res.status);
+        const data = await res.json();
+        dot.className = 'dot ' + (data.status || '');
+        const parts = [data.status];
+        if (data.number) parts.push(data.number);
+        if (data.hasSession) parts.push('session stored');
+        statusText.textContent = parts.join(' - ');
+      } catch (err) {
+        dot.className = 'dot error';
+        statusText.textContent = 'cannot reach the bot';
+      }
+    }
+
+    document.getElementById('pairBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('pairBtn');
+      const phone = document.getElementById('phone').value.replace(/\D/g, '');
+      if (!phone) return say('Enter your number first.', 'err');
+
+      btn.disabled = true;
+      btn.textContent = 'GENERATING...';
+      say('');
+      try {
+        const res = await fetch('/api/pair', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF },
+          body: JSON.stringify({ number: phone }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Pairing failed.');
+        document.getElementById('codeBox').textContent = data.code;
+        document.getElementById('codeBox').style.display = 'block';
+        document.getElementById('codeHint').textContent = data.hint || '';
+        say('Code ready. Enter it in WhatsApp on your phone.', 'ok');
+        refresh();
+      } catch (err) {
+        say(err.message, 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'GENERATE PAIRING CODE';
+      }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', async () => {
+      if (!confirm('Delete the stored WhatsApp session on this machine?')) return;
+      try {
+        const res = await fetch('/api/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF },
+          body: JSON.stringify({ confirm: 'RESET' }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Reset failed.');
+        document.getElementById('codeBox').style.display = 'none';
+        document.getElementById('codeHint').textContent = '';
+        say('Session deleted.', 'ok');
+        refresh();
+      } catch (err) {
+        say(err.message, 'err');
+      }
+    });
+
+    document.getElementById('logout').addEventListener('click', async (event) => {
+      event.preventDefault();
+      await fetch('/api/logout', { method: 'POST' });
+      location.reload();
+    });
+
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+</html>
