@@ -1,0 +1,25 @@
+// plugins/nassab.js
+// ⧼ KYRILLOS-MD ⧽v2 - أمر .نصاب (ملاحظة فيديو) 🎥
+
+let handler = async (m, { conn }) => {
+  try {
+    let videoUrl = 'https://file.garden/aauvg01sjleV_ic1/VID-20260530-WA0090.mp4'
+    
+    // إرسال الفيديو كملاحظة فيديو (PTV)
+    await conn.sendMessage(m.chat, {
+      video: { url: videoUrl },
+      mimetype: 'video/mp4',
+      ptv: true,  // هذا يحول الفيديو إلى ملاحظة فيديو
+      caption: '🎭 *نصاب* 🎭'
+    }, { quoted: m })
+    
+  } catch (err) {
+    console.error(err)
+    await m.reply('❌ حدث خطأ أثناء إرسال الفيديو.')
+  }
+}
+
+// أمر عادي بالبريفكس، مش رد تلقائي
+handler.command = /^(نصاب)$/i
+
+export default handler

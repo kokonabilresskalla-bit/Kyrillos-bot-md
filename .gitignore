@@ -1,0 +1,30 @@
+node_modules/
+.env
+.env.*
+!.env.example
+
+# جلسات واتساب — لا تُرفع أبداً
+KyrillosSession/
+KyrillosSubBot/
+IsagiSubBot/
+MB-2BSubBot/
+BackupSession/
+sessions/
+*.session
+creds.json
+
+# قواعد البيانات
+database/
+src/database/*.db
+*.db
+*.db~
+
+# أدوات تُحمَّل عند التشغيل
+yt-dlp
+yt-dlp.exe
+
+# ملفات مؤقتة
+tmp/
+temp/
+*.log
+.DS_Store

@@ -1,0 +1,22 @@
+// plugins/bot.js
+// ♡ Raiden Shogun - Plane of Euthymia - Bot Info 🔘
+
+import { ButtonV2 } from '../core/NIXCODE.js'
+
+let handler = async (m, { conn }) => {
+
+    const imageUrl = 'https://iili.io/onYxqaR.jpg'
+
+    await new ButtonV2(conn)
+        .setBody(global.botName)
+        .setFooter(global.watermark)
+        .setThumbnail(imageUrl)
+        .addButton('📂 الـقـائـمـة', '.اوامر')
+        .addButton('👑 الـمـطـور', '.المطور')
+        .send(m.chat)
+
+}
+
+handler.command = /^(بوت|bot)$/i
+
+export default handler
