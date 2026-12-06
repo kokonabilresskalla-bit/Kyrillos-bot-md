@@ -27,7 +27,7 @@ import { readdir, stat, unlink } from 'fs/promises'
 import yargs from 'yargs'
 import { spawn } from 'child_process'
 import lodash from 'lodash'
-import { gataJadiBot, stopDuplicateSubBots } from './plugins/تنصيب.js';
+import { gataJadiBot, stopDuplicateSubBots } from './plugins/subbot_stub.js';
 import { sameSocketAccount } from './core/subbot_registry.js';
 import chalk from 'chalk'
 import syntaxerror from 'syntax-error'
