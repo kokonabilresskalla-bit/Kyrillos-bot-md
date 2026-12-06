@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#05120a" />
+<title>{{BOT_NAME}} — لوحة التحكم</title>
+<style>
+:root{
+  --bg:#000;
+  --sb-1:#071a0e; --sb-2:#05120a;
+  --gold:#d4af37; --gold-soft:#f0d883; --gold-deep:#b8860b;
+  --red:#e63946; --red-mid:#a8222d; --red-deep:#5e0b12;
+  --text:#e9eeea; --text-2:#cbd6cf; --muted:rgba(255,255,255,.5);
+  --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.13);
+  --gold-line:rgba(212,175,55,.22); --gold-line-2:rgba(212,175,55,.35);
+  --card:rgba(0,0,0,.4); --glass:rgba(10,20,35,.6);
+  --sb-w:260px; --hb-h:70px;
+  --ff:Inter,system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{min-height:100%;overflow-x:hidden}
+body{min-height:100%}
+body{
+  background:var(--bg); color:var(--text); font-family:var(--ff); font-size:15px; line-height:1.65;
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+a{color:inherit;text-decoration:none}
+button,input{font-family:inherit}
+button{cursor:pointer;border:0;background:none;color:inherit}
+img{max-width:100%;display:block}
+
+/* ===== خلفية النجوم ===== */
+.stars{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.stars:before{
+  content:"";position:absolute;inset:-20%;
+  background-image:
+    radial-gradient(1.4px 1.4px at 12% 18%,rgba(255,255,255,.9),transparent 60%),
+    radial-gradient(1.2px 1.2px at 78% 8%,rgba(255,255,255,.75),transparent 60%),
+    radial-gradient(1.6px 1.6px at 62% 42%,rgba(255,255,255,.8),transparent 60%),
+    radial-gradient(1.2px 1.2px at 28% 62%,rgba(255,255,255,.6),transparent 60%),
+    radial-gradient(1.5px 1.5px at 88% 72%,rgba(255,255,255,.7),transparent 60%),
+    radial-gradient(1.2px 1.2px at 42% 86%,rgba(255,255,255,.55),transparent 60%),
+    radial-gradient(1.3px 1.3px at 8% 92%,rgba(255,255,255,.5),transparent 60%),
+    radial-gradient(1.1px 1.1px at 52% 12%,rgba(255,255,255,.5),transparent 60%);
+  background-size:420px 420px,520px 520px,360px 360px,600px 600px,480px 480px,540px 540px,380px 380px,640px 640px;
+  opacity:.75;
+}
+.stars:after{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(60% 40% at 82% -6%,rgba(212,175,55,.13),transparent 70%),
+    radial-gradient(55% 45% at 4% 8%,rgba(230,57,70,.12),transparent 72%),
+    radial-gradient(70% 50% at 50% 110%,rgba(7,26,14,.9),transparent 70%);
+}
+
+/* ===== الشريط الجانبي ===== */
+.sb{
+  position:fixed;left:0;top:0;bottom:0;width:var(--sb-w);z-index:60;
+  background:linear-gradient(180deg,var(--sb-1) 0%,var(--sb-2) 100%);
+  box-shadow:2px 0 24px rgba(0,0,0,.4);
+  display:flex;flex-direction:column;
+  left:calc(-1 * var(--sb-w));transition:left .28s ease;
+}
+.sb.open{left:0}
+.sb-head{
+  height:var(--hb-h);display:flex;align-items:center;gap:10px;padding:0 14px;flex:0 0 auto;
+  background:linear-gradient(180deg,rgba(212,175,55,.04),transparent);
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+.sb-logo{width:38px;height:38px;border-radius:11px;overflow:hidden;flex:0 0 auto;border:1px solid var(--gold-line-2);background:rgba(212,175,55,.08)}
+.sb-logo img,.sb-logo svg{width:100%;height:100%;object-fit:cover}
+.sb-brand{display:flex;flex-direction:column;line-height:1.25}
+.sb-brand b{font-size:15px;font-weight:900;letter-spacing:-.2px}
+.sb-brand b i{font-style:normal;color:var(--red);text-shadow:0 0 12px rgba(230,57,70,.55)}
+.sb-brand span{font-size:10px;color:var(--muted);letter-spacing:.06em}
+.sb-nav{flex:1 1 auto;overflow-y:auto;padding:8px 20px 18px;scrollbar-width:thin}
+.sb-sec{
+  color:var(--gold);font-size:9.5px;font-weight:800;letter-spacing:.16em;
+  padding:14px 12px 6px;text-transform:uppercase;
+}
+.nav-item{
+  display:flex;align-items:center;gap:12px;height:42px;padding:0 12px;border-radius:10px;
+  color:var(--text-2);font-size:14px;font-weight:500;position:relative;
+}
+.nav-item svg{width:18px;height:18px;flex:0 0 auto;opacity:.8}
+.nav-item:hover{background:rgba(255,255,255,.04);color:#fff}
+.nav-item.active{background:rgba(212,175,55,.08);color:var(--gold-soft);font-weight:700}
+.nav-item.active svg{opacity:1}
+.nav-item.active:before{content:"";position:absolute;left:-20px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,var(--gold-soft),var(--gold))}
+.nav-item .badge{margin-inline-start:auto;font-size:9px;font-weight:800;color:#0b0b0b;background:linear-gradient(135deg,#f6d67a,#d4af37);border-radius:999px;padding:2px 7px}
+.sb-foot{padding:12px 20px 16px;border-top:1px solid rgba(255,255,255,.05);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sb-foot .ver{font-size:10px;color:var(--muted)}
+.sb-foot .ver b{color:var(--gold);font-weight:800}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(2px);z-index:55;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+
+/* ===== الهيدر ===== */
+.hb{
+  position:sticky;top:0;z-index:40;height:64px;display:flex;align-items:center;gap:10px;padding:0 14px;
+  background:linear-gradient(180deg,rgba(7,26,14,.97),rgba(5,18,10,.97));
+  border-bottom:2px dotted rgba(230,57,70,.45);
+  backdrop-filter:blur(10px);
+}
+.icon-btn{
+  width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:0 0 auto;
+  border:1px solid var(--gold-line-2);color:var(--gold-soft);background:rgba(212,175,55,.05);
+}
+.icon-btn svg{width:19px;height:19px}
+.icon-btn:active{transform:scale(.96)}
+.hb-brand{position:absolute;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.hb-brand b{font-size:17px;font-weight:900;letter-spacing:-.3px}
+.hb-brand b i{font-style:normal;color:var(--red);text-shadow:0 0 12px rgba(230,57,70,.5)}
+.hb-brand span{font-size:9px;color:var(--muted);letter-spacing:.05em}
+.hb-spacer{flex:1}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;
+  font-size:10.5px;font-weight:700;border:1px solid var(--line);background:rgba(10,20,35,.6);color:rgba(255,255,255,.8);
+  backdrop-filter:blur(10px);white-space:nowrap;
+}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:#64748b;box-shadow:0 0 8px currentColor}
+.pill.ok .dot{background:#34d399;color:#34d399}
+.pill.warn .dot{background:#fbbf24;color:#fbbf24}
+.pill.bad .dot{background:#ef4444;color:#ef4444}
+
+/* ===== المحتوى ===== */
+main{position:relative;z-index:1;padding:14px 12px 40px;max-width:1100px;margin:0 auto}
+.view{display:none;animation:fade .28s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.badge{
+  display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;
+  font-size:9.5px;font-weight:800;letter-spacing:.02em;
+  color:var(--gold-soft);background:rgba(212,175,55,.1);border:1px solid rgba(212,175,55,.3);
+}
+.badge svg{width:12px;height:12px}
+.eyebrow{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:800;letter-spacing:.14em;color:var(--gold);margin-top:14px}
+.eyebrow .dia{width:6px;height:6px;transform:rotate(45deg);background:var(--gold);box-shadow:0 0 10px rgba(212,175,55,.8)}
+h1.hero-title{
+  font-size:clamp(26px,7.4vw,42px);font-weight:900;line-height:1.14;letter-spacing:-.02em;margin:8px 0 10px;
+}
+h1.hero-title .grad{
+  background:linear-gradient(95deg,#fff6c2 0%,#f6d67a 38%,#d4af37 70%,#b8860b 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.lede{color:var(--muted);font-size:13px;line-height:1.8;max-width:46ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;height:27px;padding:0 10px;border-radius:999px;
+  font-size:10.5px;font-weight:700;color:rgba(255,255,255,.8);
+  background:rgba(10,20,35,.6);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(10px);
+}
+.chip svg{width:12px;height:12px;color:var(--gold)}
+.cta-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 20px;border-radius:12px;
+  font-size:13.5px;font-weight:800;letter-spacing:.01em;transition:transform .15s,filter .15s;
+}
+.btn:active{transform:translateY(1px)}
+.btn svg{width:17px;height:17px}
+.btn-primary{
+  color:#fff;background:linear-gradient(135deg,var(--red) 0%,var(--red-mid) 52%,var(--red-deep) 100%);
+  border:1px solid rgba(212,175,55,.45);
+  box-shadow:0 4px 15px rgba(230,57,70,.4),inset 0 1px 0 rgba(255,255,255,.2);
+}
+.btn-primary:hover{filter:brightness(1.07)}
+.btn-ghost{
+  color:rgba(255,255,255,.88);background:rgba(255,255,255,.02);border:1px solid var(--line-2);
+}
+.btn-ghost:hover{background:rgba(255,255,255,.05)}
+.btn-danger{color:#fff;background:rgba(230,57,70,.14);border:1px solid rgba(230,57,70,.45)}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.btn-block{width:100%}
+
+.card{
+  position:relative;border-radius:20px;border:1px solid var(--gold-line);background:var(--card);
+  box-shadow:inset 0 2px 10px rgba(0,0,0,.5);padding:15px;
+}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.card-title{font-size:14.5px;font-weight:800;letter-spacing:-.01em}
+.card-sub{font-size:10.5px;color:var(--muted)}
+
+/* البطل */
+.hero{position:relative;padding:10px 2px 4px}
+.hero-grid{display:grid;gap:18px}
+.hero-star{position:absolute;left:-40px;top:-16px;width:210px;height:210px;opacity:.5;pointer-events:none;filter:drop-shadow(0 0 30px rgba(212,175,55,.45))}
+
+/* بطاقة الربط */
+.pair-tabs{display:flex;gap:6px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:14px}
+.pair-tab{
+  flex:1;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;gap:7px;
+  font-size:12.5px;font-weight:800;color:rgba(255,255,255,.55);
+}
+.pair-tab svg{width:15px;height:15px}
+.pair-tab.active{
+  color:#fff;background:linear-gradient(135deg,var(--red) 0%,var(--red-mid) 50%,var(--red-deep) 100%);
+  border:1px solid rgba(212,175,55,.6);
+  box-shadow:0 4px 15px rgba(230,57,70,.4),inset 0 1px 0 rgba(255,255,255,.2);
+}
+.field-label{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:rgba(255,255,255,.88);margin-bottom:7px}
+.field-label i{font-style:normal;color:var(--red)}
+.inp-wrap{display:flex;align-items:center;gap:8px;height:48px;padding:0 12px;border-radius:12px;background:rgba(0,0,0,.4);border:1px solid var(--line-2)}
+.inp-wrap:focus-within{border-color:rgba(212,175,55,.55);box-shadow:0 0 0 3px rgba(212,175,55,.08)}
+.inp-wrap svg{width:16px;height:16px;color:rgba(255,255,255,.45);flex:0 0 auto}
+.inp-wrap input{
+  flex:1;min-width:0;height:100%;background:none;border:0;outline:none;color:#fff;
+  font-size:15px;font-weight:700;letter-spacing:.06em;direction:ltr;text-align:left;
+}
+.inp-wrap input::placeholder{color:rgba(255,255,255,.28);font-weight:600;letter-spacing:.04em}
+.hint{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);margin-top:7px}
+.hint code{font-size:10px;background:rgba(255,255,255,.06);border-radius:5px;padding:1px 5px;color:rgba(255,255,255,.7);direction:ltr}
+.code-box{margin-top:14px;border-radius:14px;border:1px dashed rgba(212,175,55,.4);background:rgba(212,175,55,.05);padding:14px;text-align:center;display:none}
+.code-box.on{display:block}
+.code-box .k{font-size:10px;font-weight:800;letter-spacing:.16em;color:var(--gold);margin-bottom:6px}
+.code-val{font-size:30px;font-weight:900;letter-spacing:.18em;direction:ltr;color:#fff;text-shadow:0 0 22px rgba(230,57,70,.45)}
+.code-hint{font-size:10.5px;color:var(--muted);margin-top:8px;line-height:1.7}
+.qr-box{margin-top:14px;display:none;text-align:center}
+.qr-box.on{display:block}
+.qr-box img{width:200px;height:200px;margin:0 auto;border-radius:14px;background:#fff;padding:8px}
+.err{margin-top:12px;display:none;font-size:11.5px;font-weight:700;color:#ffb4b4;background:rgba(230,57,70,.12);border:1px solid rgba(230,57,70,.35);border-radius:10px;padding:9px 11px}
+.err.on{display:block}
+
+/* شبكة إحصاءات */
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{
+  border-radius:16px;border:1px solid rgba(255,255,255,.07);background:rgba(0,0,0,.35);padding:12px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.stat .ico{
+  width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  color:var(--gold-soft);background:linear-gradient(135deg,rgba(212,175,55,.18),rgba(212,175,55,.06));
+  border:1px solid rgba(212,175,55,.3);
+}
+.stat .ico svg{width:17px;height:17px}
+.stat b{font-size:17px;font-weight:900;letter-spacing:-.02em;display:block;overflow-wrap:anywhere}
+.stat b.rtl{direction:rtl}
+.stat b.ltr{direction:ltr;text-align:right;font-size:14.5px;letter-spacing:0}
+.stat span{font-size:10px;color:var(--muted)}
+
+/* الرسم */
+.chart{border-radius:16px;border:1px solid rgba(255,255,255,.07);background:rgba(0,0,0,.35);padding:13px}
+.chart-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.chart-top .t{font-size:11px;font-weight:800;color:rgba(255,255,255,.75)}
+.chart-top .live{display:flex;align-items:center;gap:5px;font-size:9.5px;font-weight:800;color:#34d399}
+.chart-top .live .dot{width:6px;height:6px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.bars{display:flex;align-items:flex-end;gap:4px;height:96px;direction:ltr}
+.bars i{flex:1;border-radius:3px 3px 0 0;background:linear-gradient(180deg,#f6d67a 0%,#e63946 100%);opacity:.9}
+.bars i:nth-child(3n){opacity:.65}
+
+/* الخطوات */
+.steps{display:grid;gap:10px;margin-top:12px}
+.step{display:flex;gap:11px;align-items:flex-start;border-radius:14px;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.3);padding:12px 14px}
+.step .n{
+  flex:0 0 auto;min-width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+  font-size:11px;font-weight:900;color:var(--gold-soft);background:rgba(212,175,55,.1);border:1px solid rgba(212,175,55,.3);
+}
+.step b{display:block;font-size:13px;font-weight:800;margin-bottom:2px}
+.step p{font-size:11.5px;color:var(--muted);line-height:1.75}
+
+/* قوائم */
+.rows{display:flex;flex-direction:column;gap:8px}
+.row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border-radius:12px;border:1px solid rgba(255,255,255,.07);background:rgba(0,0,0,.3);padding:11px 13px;
+}
+.row .k{font-size:11px;color:var(--muted)}
+.row .v{font-size:13px;font-weight:800;text-align:left}
+.row .v.ltr{direction:ltr;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.cmd{display:flex;align-items:center;gap:10px;border-radius:12px;border:1px solid rgba(255,255,255,.07);background:rgba(0,0,0,.3);padding:11px 13px}
+.cmd .pre{font-size:12px;font-weight:900;color:var(--gold);direction:ltr}
+.cmd .nm{font-size:12.5px;font-weight:800;direction:ltr}
+.cmd .ds{font-size:10.5px;color:var(--muted);margin-inline-start:auto;text-align:left}
+.sec-title{display:flex;align-items:center;gap:8px;margin:22px 0 10px;font-size:13px;font-weight:900}
+.sec-title .t{border-inline-start:3px solid var(--gold);padding-inline-start:8px;line-height:1.2}
+.sec-title span{font-size:9.5px;font-weight:800;color:var(--gold);letter-spacing:.14em;margin-inline-start:auto}
+
+footer{position:relative;z-index:1;margin-top:26px;border-top:2px dotted rgba(230,57,70,.4);background:linear-gradient(180deg,rgba(7,26,14,.6),rgba(5,18,10,.95));padding:24px 16px 30px;text-align:center}
+footer .fl{font-size:16px;font-weight:900;letter-spacing:-.2px}
+footer .fl i{font-style:normal;color:var(--red)}
+footer p{font-size:11px;color:var(--muted);margin-top:6px}
+footer .cp{font-size:10px;color:rgba(255,255,255,.35);margin-top:12px}
+
+/* مودال */
+.modal{position:fixed;inset:0;z-index:80;display:none;place-items:center;padding:20px;background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
+.modal.on{display:grid}
+.modal .box{width:100%;max-width:360px;border-radius:20px;border:1px solid rgba(212,175,55,.3);background:#080f0b;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.8)}
+.modal h3{font-size:15px;font-weight:900;margin-bottom:8px}
+.modal p{font-size:11.5px;color:var(--muted);line-height:1.8}
+.modal .acts{display:flex;gap:8px;margin-top:16px}
+.modal .acts .btn{height:42px;flex:1;font-size:12px}
+
+@media (max-width:1023px){
+  .hb{flex-direction:row-reverse}
+  .hb .pill{display:none}
+  .hero-star{width:180px;height:180px;left:-64px;top:-10px;opacity:.3}
+}
+@media (min-width:1024px){
+  .sb{left:0}
+  .scrim{display:none}
+  body{padding-left:var(--sb-w)}
+  .hb{height:var(--hb-h);padding:0 22px}
+  .hb-brand{position:static;transform:none;display:none}
+  #menuBtn{display:none}
+  main{padding:22px 26px 60px}
+  .hero-grid{grid-template-columns:1.02fr .98fr;gap:26px;align-items:start}
+  .hero-grid .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  h1.hero-title{font-size:clamp(38px,4.4vw,58px)}
+  .lede{font-size:14px}
+  .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hero-star{width:300px;height:300px;left:auto;right:-10px;top:-30px;opacity:.3}
+  .card{padding:18px}
+}
+@media (min-width:640px) and (max-width:1023px){
+  .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<div class="stars" aria-hidden="true"></div>
+<div class="scrim" id="scrim"></div>
+
+<aside class="sb" id="sidebar">
+  <div class="sb-head">
+    <div class="sb-logo" id="sbLogo"></div>
+    <div class="sb-brand">
+      <b><i>MD</i> KYRILLOS</b>
+      <span>لوحة تحكم البوت</span>
+    </div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-sec">الرئيسية</div>
+    <a class="nav-item active" href="#home" data-view="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>
+      <span>ربط البوت</span>
+    </a>
+    <a class="nav-item" href="#status" data-view="status">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 12h4l2 6 4-14 2 8h6"/></svg>
+      <span>حالة النظام</span>
+    </a>
+    <div class="sb-sec">نظام البوت</div>
+    <a class="nav-item" href="#commands" data-view="commands">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h10M4 18h7"/></svg>
+      <span>الأوامر</span>
+    </a>
+    <a class="nav-item" href="#settings" data-view="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1m0-12.8l-2.1 2.1m-8.6 8.6l-2.1 2.1"/></svg>
+      <span>الإعدادات</span>
+    </a>
+    <div class="sb-sec">الدعم</div>
+    <a class="nav-item" href="#about" data-view="about">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+      <span>حول اللوحة</span>
+    </a>
+    <a class="nav-item" href="#" id="logoutBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 12H4m4-4l-4 4 4 4"/><path d="M11 5h8a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-8"/></svg>
+      <span>تسجيل الخروج</span>
+    </a>
+  </nav>
+  <div class="sb-foot">
+    <span class="ver">الإصدار <b>1.0</b></span>
+    <button class="icon-btn" id="sbClose" aria-label="طي" style="width:34px;height:34px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 6l-6 6 6 6"/></svg>
+    </button>
+  </div>
+</aside>
+
+<header class="hb">
+  <button class="icon-btn" id="menuBtn" aria-label="القائمة">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <button class="icon-btn" id="refreshBtn" aria-label="تحديث">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
+  </button>
+  <div class="hb-brand"><b><i>MD</i> KYRILLOS</b><span>لوحة التحكم</span></div>
+  <div class="hb-spacer"></div>
+  <span class="pill" id="hbPill"><span class="dot"></span><span id="hbPillText">جارٍ الفحص</span></span>
+</header>
+
+<main>
+  <!-- ===== الرئيسية ===== -->
+  <section class="view on" id="v-home">
+    <div class="hero">
+      <svg class="hero-star" viewBox="0 0 200 200" aria-hidden="true">
+        <defs>
+          <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff8cf"/><stop offset=".42" stop-color="#ffd34d"/><stop offset="1" stop-color="#a8740a"/>
+          </linearGradient>
+        </defs>
+        <path d="M100 6l27 63 69 6-52 46 15 68-59-36-59 36 15-68-52-46 69-6z" fill="url(#sg)"/>
+      </svg>
+      <span class="badge">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 6.2L21 10l-5.4 4.3L17 21l-5-3.4L7 21l1.4-6.7L3 10l6.6-1.8z"/></svg>
+        تشغيل محلي وآمن
+      </span>
+      <div class="eyebrow"><span class="dia"></span> {{BOT_NAME}}</div>
+      <h1 class="hero-title">اربط البوت برقمك<br><span class="grad">في أقل من دقيقة.</span></h1>
+      <p class="lede">لوحة تحكم البوت: بتاخد رمز الربط من واتساب وتشغّل الجلسة، ومتابعة الحالة والأوامر من مكان واحد.</p>
+      <div class="chips">
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg> تشفير محلي</span>
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg> جلسة واحدة للمالك</span>
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg> كلمة سر + CSRF</span>
+      </div>
+    </div>
+
+    <div class="hero-grid" style="margin-top:18px">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">ربط الجهاز</div>
+            <div class="card-sub">اختار طريقة الربط</div>
+          </div>
+          <span class="badge" id="ownerBadge" dir="ltr">{{OWNER}}</span>
+        </div>
+        <div class="pair-tabs">
+          <button class="pair-tab active" id="tabCode" data-mode="code">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 12h8M12 8v8"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>
+            رمز الربط
+          </button>
+          <button class="pair-tab" id="tabQr" data-mode="qr">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14h1M20 20h1M14 20h3"/></svg>
+            QR
+          </button>
+        </div>
+
+        <div id="modeCode">
+          <label class="field-label" for="numInput">رقم واتساب <i>*</i></label>
+          <div class="inp-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h3l2 5-2 1a12 12 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>
+            <input id="numInput" inputmode="numeric" autocomplete="tel" placeholder="201234567890" />
+          </div>
+          <div class="hint"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg> اكتب الرقم بكود الدولة بدون + مثال <code>201234567890</code></div>
+          <button class="btn btn-primary btn-block" id="pairBtn" style="margin-top:14px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg>
+            احصل على رمز الربط
+          </button>
+          <div class="code-box" id="codeBox">
+            <div class="k">رمز الربط</div>
+            <div class="code-val" id="codeVal">----</div>
+            <div class="code-hint" id="codeHint">واتساب ← الإعدادات ← الأجهزة المرتبطة ← ربط جهاز ← الربط برقم الهاتف</div>
+            <button class="btn btn-ghost" id="copyBtn" style="height:36px;margin-top:10px;font-size:11.5px">نسخ الرمز</button>
+          </div>
+        </div>
+
+        <div id="modeQr" style="display:none">
+          <p class="lede" style="font-size:12px">اضغط الزر وامسح الكود من واتساب ← الأجهزة المرتبطة ← ربط جهاز.</p>
+          <button class="btn btn-primary btn-block" id="qrBtn" style="margin-top:14px">اعرض كود QR</button>
+          <div class="qr-box" id="qrBox"><img id="qrImg" alt="QR" /></div>
+        </div>
+
+        <div class="err" id="pairErr"></div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="btn btn-ghost" id="resetBtn" style="flex:1;height:42px;font-size:12px">مسح الجلسة</button>
+          <a class="btn btn-ghost" href="#status" style="flex:1;height:42px;font-size:12px">الحالة</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">ملخص سريع</div>
+            <span class="pill" id="miniPill"><span class="dot"></span><span id="miniPillText">—</span></span>
+          </div>
+          <div class="stats" id="homeStats"></div>
+          <div class="chart" style="margin-top:10px">
+            <div class="chart-top"><span class="t">نشاط النظام</span><span class="live"><span class="dot"></span> مباشر</span></div>
+            <div class="bars" id="homeBars"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-title"><span class="t">طريقة الربط</span><span>3 خطوات</span></div>
+    <div class="steps">
+      <div class="step"><div class="n">01</div><div><b>اكتب رقمك</b><p>الرقم بكود الدولة بدون +، والرمز بيظهر في نفس البطاقة.</p></div></div>
+      <div class="step"><div class="n">02</div><div><b>اربط من واتساب</b><p>الأجهزة المرتبطة ← ربط جهاز ← الربط برقم الهاتف، وبعدها اكتب الرمز.</p></div></div>
+      <div class="step"><div class="n">03</div><div><b>تابع من اللوحة</b><p>الحالة والأوامر والإعدادات كلها هنا، والجلسة محفوظة على جهازك.</p></div></div>
+    </div>
+  </section>
+
+  <!-- ===== الحالة ===== -->
+  <section class="view" id="v-status">
+    <div class="eyebrow"><span class="dia"></span> النظام</div>
+    <h1 class="hero-title" style="font-size:clamp(24px,6vw,34px)">حالة النظام</h1>
+    <p class="lede">قراءة مباشرة من البوت كل 5 ثواني.</p>
+    <div class="stats" id="statusStats" style="margin-top:16px"></div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-head"><div class="card-title">التفاصيل</div><span class="card-sub" id="statusAt"></span></div>
+      <div class="rows" id="statusRows"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="chart-top"><span class="t">نشاط النظام</span><span class="live"><span class="dot"></span> مباشر</span></div>
+      <div class="bars" id="statusBars" style="height:120px"></div>
+    </div>
+  </section>
+
+  <!-- ===== الأوامر ===== -->
+  <section class="view" id="v-commands">
+    <div class="eyebrow"><span class="dia"></span> البوت</div>
+    <h1 class="hero-title" style="font-size:clamp(24px,6vw,34px)">الأوامر</h1>
+    <p class="lede">الأوامر بتشتغل من رقم المالك بس، والبادئة الافتراضية <code style="direction:ltr;display:inline-block">.</code></p>
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><div class="card-title">أوامر البوت</div><span class="card-sub" id="cmdPrefix"></span></div>
+      <div class="rows" id="cmdList"></div>
+    </div>
+  </section>
+
+  <!-- ===== الإعدادات ===== -->
+  <section class="view" id="v-settings">
+    <div class="eyebrow"><span class="dia"></span> البوت</div>
+    <h1 class="hero-title" style="font-size:clamp(24px,6vw,34px)">الإعدادات</h1>
+    <p class="lede">القيم دي بتتغير من ملف <code style="direction:ltr">.env</code> وإعادة تشغيل البوت.</p>
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><div class="card-title">إعدادات التشغيل</div></div>
+      <div class="rows" id="settingsRows"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-title" style="margin-bottom:6px">الجلسة</div>
+      <p class="lede" style="font-size:11.5px">مسح الجلسة بيفصل البوت عن واتساب وبيحتاج ربط من جديد.</p>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn btn-danger" id="resetBtn2" style="flex:1;height:44px;font-size:12px">مسح الجلسة</button>
+        <button class="btn btn-ghost" id="logoutBtn2" style="flex:1;height:44px;font-size:12px">تسجيل الخروج</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== حول ===== -->
+  <section class="view" id="v-about">
+    <div class="eyebrow"><span class="dia"></span> معلومات</div>
+    <h1 class="hero-title" style="font-size:clamp(24px,6vw,34px)">حول اللوحة</h1>
+    <div class="card" style="margin-top:16px">
+      <div class="card-title" style="margin-bottom:8px">{{BOT_NAME}}</div>
+      <p class="lede">لوحة محلية لإدارة جلسة البوت: ربط، حالة، أوامر، وإعدادات. مبنية على Baileys وبتشتغل على جهازك انت.</p>
+      <div class="rows" style="margin-top:14px">
+        <div class="row"><span class="k">الإصدار</span><span class="v ltr">1.0</span></div>
+        <div class="row"><span class="k">المالك</span><span class="v ltr" id="aboutOwner">—</span></div>
+        <div class="row"><span class="k">مكتبة واتساب</span><span class="v">Baileys</span></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-title" style="margin-bottom:8px">اللي اللوحة مش بتحميه</div>
+      <p class="lede">البوت بيشتغل على مكتبة غير رسمية، فأي رقم بيتربط بيها معرّض للحظر من واتساب. الرمز بيدي وصول كامل للرقم، فمتحطهوش لحد. ولو اللوحة متاحة على النت، لازم HTTPS وكلمة سر قوية.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="fl"><i>MD</i> KYRILLOS</div>
+  <p>لوحة تحكم محلية للبوت</p>
+  <div class="cp">© 2026 {{BOT_NAME}} — كل الحقوق محفوظة</div>
+</footer>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3>تأكيد مسح الجلسة</h3>
+    <p>هتفصل البوت عن واتساب وتحتاج تربطه من جديد. متأكد؟</p>
+    <div class="acts">
+      <button class="btn btn-ghost" id="mCancel">إلغاء</button>
+      <button class="btn btn-primary" id="mOk">مسح</button>
+    </div>
+  </div>
+</div>
+<script nonce="{{NONCE}}">
+(function () {
+  'use strict';
+
+  /* =====================================================================
+     الصور: بدّل السطر اللي تحت بس (سطر واحد لكل صورة).
+     القيمة تكون مسار على نفس السيرفر زي '/logo.png' أو data URI.
+     لو سيبتها فاضية بيظهر مكان الصورة بعلامة واضحة.
+     ===================================================================== */
+  var IMAGES = {
+    logo: '',   /* <-- شعار KYRILLOS-MD */
+    hero: ''    /* <-- صورة البوت/البطل (اختياري) */
+  };
+
+  var CSRF = '{{CSRF}}';
+  var OWNER = '{{OWNER}}';
+  var $ = function (id) { return document.getElementById(id); };
+  var S = {};
+  var ST = {};
+  var pollTimer = null;
+
+  /* ---------- أدوات ---------- */
+  function api(path, body) {
+    var opt = { method: body ? 'POST' : 'GET', headers: {}, credentials: 'same-origin' };
+    if (body) {
+      opt.headers['Content-Type'] = 'application/json';
+      opt.headers['X-CSRF-Token'] = CSRF;
+      opt.body = JSON.stringify(body);
+    }
+    return fetch(path, opt).then(function (res) {
+      if (res.status === 401) { location.href = '/'; throw new Error('expired'); }
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) throw new Error(data.error || 'حصل خطأ، جرب تاني.');
+        return data;
+      });
+    });
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function dur(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    var d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600),
+        m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    if (d) return d + ' يوم ' + h + ' س';
+    if (h) return h + ' س ' + m + ' د';
+    if (m) return m + ' د ' + s + ' ث';
+    return s + ' ث';
+  }
+  function ago(ts) {
+    if (!ts) return '—';
+    var s = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
+    if (s < 60) return 'من ' + s + ' ث';
+    if (s < 3600) return 'من ' + Math.floor(s / 60) + ' د';
+    if (s < 86400) return 'من ' + Math.floor(s / 3600) + ' س';
+    return 'من ' + Math.floor(s / 86400) + ' يوم';
+  }
+  var LABELS = { open: 'متصل', pairing: 'بيتربط', connecting: 'بيتصل', idle: 'متوقف', closed: 'مقفول' };
+  var ICON = {
+    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg>'
+  };
+
+  function pillState(el, textEl, st) {
+    var cls = 'pill', label = LABELS[st.status] || st.status || '—';
+    if (st.status === 'open') cls += ' ok';
+    else if (st.status === 'pairing' || st.status === 'connecting') cls += ' warn';
+    else if (st.status === 'closed') cls += ' bad';
+    el.className = cls;
+    textEl.textContent = label;
+  }
+
+  /* ---------- الصور ---------- */
+  function mountImages() {
+    var box = $('sbLogo');
+    if (IMAGES.logo) {
+      box.innerHTML = '<img src="' + esc(IMAGES.logo) + '" alt="logo" />';
+    } else {
+      box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#d4af37" stroke-width="1.5" stroke-dasharray="3 2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 15l3-4 2 2 3-5"/></svg>';
+      box.title = 'مكان الشعار (حط الصورة من IMAGES.logo)';
+    }
+  }
+
+  /* ---------- رسم ---------- */
+  function bars(el, n) {
+    var out = '';
+    for (var i = 0; i < n; i++) {
+      var h = 22 + Math.round(62 * Math.abs(Math.sin((i + 1) * 1.7 + (S.uptimeSeconds || 0) / 900)));
+      out += '<i style="height:' + h + '%"></i>';
+    }
+    el.innerHTML = out;
+  }
+
+  function renderHome() {
+    var st = S;
+    $('homeStats').innerHTML = [
+      ['حالة الاتصال', LABELS[st.status] || '—', false, ICON.shield],
+      ['الرقم المرتبط', st.number || 'مفيش', true, ICON.phone],
+      ['مدة التشغيل', dur(st.uptimeSeconds), false, ICON.clock],
+      ['الجلسة', st.hasSession ? 'محفوظة' : 'مفيش', false, ICON.link]
+    ].map(function (f) {
+      return '<div class="stat"><div class="ico">' + f[3] + '</div><b class="' + (f[2] ? 'ltr' : 'rtl') + '">' +
+        esc(f[1]) + '</b><span>' + f[0] + '</span></div>';
+    }).join('');
+    bars($('homeBars'), 24);
+    pillState($('miniPill'), $('miniPillText'), st);
+    pillState($('hbPill'), $('hbPillText'), st);
+    $('aboutOwner').textContent = OWNER;
+  }
+
+  function renderStatus() {
+    var st = S;
+    $('statusStats').innerHTML = [
+      ['حالة الاتصال', LABELS[st.status] || '—', false, ICON.shield],
+      ['الرقم المرتبط', st.number || 'مفيش', true, ICON.phone],
+      ['مدة التشغيل', dur(st.uptimeSeconds), false, ICON.clock],
+      ['آخر ربط', ago(st.since), false, ICON.link]
+    ].map(function (f) {
+      return '<div class="stat"><div class="ico">' + f[3] + '</div><b class="' + (f[2] ? 'ltr' : 'rtl') + '">' +
+        esc(f[1]) + '</b><span>' + f[0] + '</span></div>';
+    }).join('');
+    $('statusRows').innerHTML = [
+      ['اسم البوت', S.botName, false],
+      ['المالك', S.owner || 'مش متسجل', true],
+      ['الرقم المسموح له بالربط', S.pairingAllowedNumbers === 'any' ? 'أي رقم' : (S.pairingAllowedNumbers || '—'), S.pairingAllowedNumbers !== 'any'],
+      ['الجلسة محفوظة', S.hasSession ? 'أيوه' : 'لأ', false],
+      ['عمر الجلسة', ago(S.since), false],
+      ['آخر خطأ', S.lastError || 'مفيش', false]
+    ].map(function (r) {
+      return '<div class="row"><span class="k">' + r[0] + '</span><span class="v' + (r[2] ? ' ltr' : '') + '">' + esc(r[1]) + '</span></div>';
+    }).join('');
+    $('statusAt').textContent = 'آخر تحديث ' + new Date().toLocaleTimeString('ar-EG');
+    bars($('statusBars'), 34);
+  }
+
+  var COMMANDS = [
+    ['.alive', 'يتأكد إن البوت شغال ويبعت مدة التشغيل'],
+    ['.menu', 'قائمة الأوامر'],
+    ['.ping', 'سرعة الاستجابة'],
+    ['.ai', 'سؤال للذكاء الاصطناعي'],
+    ['.owner', 'بيانات المالك']
+  ];
+
+  function renderCommands() {
+    $('cmdPrefix').textContent = 'البادئة: ' + (ST.commandPrefix || '.');
+    $('cmdList').innerHTML = COMMANDS.map(function (c) {
+      return '<div class="cmd"><span class="pre">' + esc((ST.commandPrefix || '.') + c[0].slice(1)) + '</span><span class="ds">' + c[1] + '</span></div>';
+    }).join('');
+  }
+
+  function renderSettings() {
+    var st = ST;
+    $('settingsRows').innerHTML = [
+      ['رقم المالك', st.ownerNumber || 'مش متسجل', true],
+      ['اسم البوت', st.botName || '—', true],
+      ['اسمك', st.ownerName || '—', false],
+      ['بادئة الأوامر', st.commandPrefix || '.', true],
+      ['حد محاولات الربط', (st.pairMaxAttempts || 0) + ' كل ' + (st.pairWindowMinutes || 0) + ' دقيقة', false],
+      ['الربط لأي رقم', st.allowAnyNumber ? 'مسموح' : 'المالك بس', false],
+      ['مجلد الجلسة', st.sessionFolder || 'sessions', true],
+      ['منفذ اللوحة', String(st.portalPort || ''), true]
+    ].map(function (r) {
+      return '<div class="row"><span class="k">' + r[0] + '</span><span class="v' + (r[2] ? ' ltr' : '') + '">' + esc(r[1]) + '</span></div>';
+    }).join('');
+  }
+
+  /* ---------- التحديث ---------- */
+  function load(showSpinner) {
+    if (showSpinner) $('refreshBtn').style.opacity = '.5';
+    return Promise.all([api('/api/status'), api('/api/settings')]).then(function (res) {
+      S = res[0]; ST = res[1];
+      renderHome(); renderStatus(); renderSettings(); renderCommands();
+      $('ownerBadge').textContent = OWNER;
+    }).catch(function (e) {
+      if (e.message !== 'expired') showErr(e.message);
+    }).then(function () { $('refreshBtn').style.opacity = ''; });
+  }
+
+  function showErr(msg) {
+    var el = $('pairErr');
+    el.textContent = msg;
+    el.classList.add('on');
+  }
+  function clearErr() { $('pairErr').classList.remove('on'); }
+
+  /* ---------- الربط ---------- */
+  function pair() {
+    clearErr();
+    var num = ($('numInput').value || '').replace(/\D/g, '');
+    if (!num) { showErr('اكتب رقم واتساب الأول.'); return; }
+    if (num.length < 8 || num.length > 15) { showErr('الرقم لازم يكون بكود الدولة، من 8 لـ 15 رقم.'); return; }
+    var btn = $('pairBtn');
+    btn.disabled = true;
+    btn.textContent = 'بيتم الإنشاء...';
+    api('/api/pair', { number: num }).then(function (d) {
+      $('codeVal').textContent = d.code || '----';
+      $('codeHint').textContent = d.hint || 'واتساب ← الإعدادات ← الأجهزة المرتبطة ← ربط جهاز ← الربط برقم الهاتف';
+      $('codeBox').classList.add('on');
+      load();
+    }).catch(function (e) {
+      if (e.message !== 'expired') showErr(e.message);
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = 'احصل على رمز الربط';
+    });
+  }
+
+  function qr() {
+    clearErr();
+    var btn = $('qrBtn');
+    btn.disabled = true; btn.textContent = 'بيتم الإنشاء...';
+    api('/api/qr', {}).then(function (d) {
+      if (!d.qr) throw new Error('مفيش كود رجع من السيرفر.');
+      $('qrImg').src = d.qr;
+      $('qrBox').classList.add('on');
+    }).catch(function (e) {
+      if (e.message !== 'expired') showErr(e.message);
+    }).then(function () { btn.disabled = false; btn.textContent = 'اعرض كود QR'; });
+  }
+
+  function openModal() { $('modal').classList.add('on'); }
+  function closeModal() { $('modal').classList.remove('on'); }
+
+  function doReset() {
+    closeModal();
+    api('/api/reset', { confirm: 'RESET' }).then(function () {
+      $('codeBox').classList.remove('on');
+      $('qrBox').classList.remove('on');
+      load();
+    }).catch(function (e) { if (e.message !== 'expired') showErr(e.message); });
+  }
+
+  function logout() {
+    api('/api/logout', {}).catch(function () {}).then(function () { location.href = '/'; });
+  }
+
+  /* ---------- التنقل ---------- */
+  function go(view) {
+    var known = ['home', 'status', 'commands', 'settings', 'about'];
+    if (known.indexOf(view) < 0) view = 'home';
+    known.forEach(function (v) {
+      var sec = $('v-' + v);
+      if (sec) sec.classList.toggle('on', v === view);
+      var link = document.querySelector('.nav-item[data-view="' + v + '"]');
+      if (link) link.classList.toggle('active', v === view);
+    });
+    $('sidebar').classList.remove('open');
+    $('scrim').classList.remove('on');
+    window.scrollTo(0, 0);
+  }
+
+  function wire() {
+    $('menuBtn').onclick = function () { $('sidebar').classList.add('open'); $('scrim').classList.add('on'); };
+    $('sbClose').onclick = function () { $('sidebar').classList.remove('open'); $('scrim').classList.remove('on'); };
+    $('scrim').onclick = function () { $('sidebar').classList.remove('open'); $('scrim').classList.remove('on'); };
+    $('refreshBtn').onclick = function () { load(true); };
+
+    Array.prototype.forEach.call(document.querySelectorAll('.nav-item[data-view]'), function (a) {
+      a.onclick = function (e) { e.preventDefault(); location.hash = a.getAttribute('data-view'); };
+    });
+    $('tabCode').onclick = function () {
+      $('tabCode').classList.add('active'); $('tabQr').classList.remove('active');
+      $('modeCode').style.display = ''; $('modeQr').style.display = 'none'; clearErr();
+    };
+    $('tabQr').onclick = function () {
+      $('tabQr').classList.add('active'); $('tabCode').classList.remove('active');
+      $('modeQr').style.display = ''; $('modeCode').style.display = 'none'; clearErr();
+    };
+    $('pairBtn').onclick = pair;
+    $('qrBtn').onclick = qr;
+    $('numInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') pair(); });
+    $('copyBtn').onclick = function () {
+      var t = $('codeVal').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () {
+        $('copyBtn').textContent = 'اتنسخ ✓';
+        setTimeout(function () { $('copyBtn').textContent = 'نسخ الرمز'; }, 1600);
+      });
+    };
+    $('resetBtn').onclick = openModal;
+    $('resetBtn2').onclick = openModal;
+    $('mCancel').onclick = closeModal;
+    $('mOk').onclick = doReset;
+    $('logoutBtn').onclick = function (e) { e.preventDefault(); logout(); };
+    $('logoutBtn2').onclick = logout;
+    window.onhashchange = function () { go((location.hash || '#home').slice(1)); };
+  }
+
+  mountImages();
+  wire();
+  go((location.hash || '#home').slice(1));
+  load();
+  pollTimer = setInterval(function () { load(); }, 5000);
+})();
+</script>
+</body>
+</html>
