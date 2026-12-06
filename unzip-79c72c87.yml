@@ -1,0 +1,85 @@
+# يفكّ ضغط KYRILLOS-MD.zip في جذر الريبو ويحذف الزيب ويكومّت كل حاجة.
+# ارفع الزيب في جذر الريبو (نفس مكان package.json) وهو بيشتغل لوحده.
+name: unzip-project
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unzip-project
+  cancel-in-progress: false
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find the zip
+        id: find
+        run: |
+          set -euo pipefail
+          zip="$(ls -1 *.zip 2>/dev/null | head -n 1 || true)"
+          if [ -z "$zip" ]; then
+            echo "لا يوجد ملف .zip في جذر الريبو — مفيش حاجة تتعمل."
+            echo "zip=" >> "$GITHUB_OUTPUT"
+          else
+            echo "لقيت الزيب: $zip"
+            echo "zip=$zip" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Extract into the repo root
+        if: steps.find.outputs.zip != ''
+        env:
+          ZIP_NAME: ${{ steps.find.outputs.zip }}
+        run: |
+          set -euo pipefail
+          python3 - "$ZIP_NAME" <<'PY'
+          import os, sys, zipfile
+
+          zip_path = sys.argv[1]
+          root = os.getcwd()
+
+          with zipfile.ZipFile(zip_path) as z:
+              names = [n for n in z.namelist() if not n.endswith('/')]
+              if not names:
+                  sys.exit('الزيب فاضي')
+              for n in names:
+                  parts = n.replace('\\', '/').split('/')
+                  if n.startswith('/') or '..' in parts:
+                      sys.exit('مسار غير آمن داخل الزيب: %s' % n)
+              z.extractall(root)
+
+          missing = [n for n in names if not os.path.isfile(os.path.join(root, n))]
+          if missing:
+              sys.exit('ملفات لم تُستخرج: %s' % ', '.join(missing[:5]))
+          print('اتفكّ %d ملف' % len(names))
+          PY
+
+      - name: Remove the zip and commit everything
+        if: steps.find.outputs.zip != ''
+        env:
+          ZIP_NAME: ${{ steps.find.outputs.zip }}
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config core.quotepath false
+
+          rm -f "$ZIP_NAME"
+
+          git add -A
+          if git diff --cached --quiet; then
+            echo "مفيش تغييرات تتكومّت."
+            exit 0
+          fi
+          git commit -m "فك ضغط $ZIP_NAME ورفع ملفات المشروع"
+          # يشتغل سواء الـ checkout على برانش أو detached HEAD
+          git push origin "HEAD:${GITHUB_REF_NAME:-main}"
